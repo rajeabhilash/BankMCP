@@ -1,0 +1,8 @@
+scale:
+  minReplicas: 2
+  maxReplicas: 10
+  rules:
+    - name: http-concurrency
+      http:
+        metadata:
+          concurrentRequests: "100"

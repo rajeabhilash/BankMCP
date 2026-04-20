@@ -3,6 +3,8 @@ param apimName string
 param selfServiceFqdn string
 param forecastFqdn string
 
+var apimPolicy = loadTextContent('../apim/policy.xml')
+
 resource apim 'Microsoft.ApiManagement/service@2023-09-01-preview' = {
   name: apimName
   location: location
@@ -25,5 +27,13 @@ resource api 'Microsoft.ApiManagement/service/apis@2023-09-01-preview' = {
       'https'
     ]
     serviceUrl: 'https://${selfServiceFqdn}'
+  }
+}
+
+resource apiPolicy 'Microsoft.ApiManagement/service/apis/policies@2023-09-01-preview' = {
+  name: '${api.name}/policy'
+  properties: {
+    format: 'rawxml'
+    value: apimPolicy
   }
 }

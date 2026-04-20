@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Awaitable, Callable
 
 from fastapi import APIRouter
 
@@ -10,19 +10,23 @@ class ToolDefinition:
     name: str
     description: str
     required_roles: list[str]
-    handler: Any
+    handler: Callable[..., Awaitable[Any]]
 
 
 @dataclass(slots=True)
 class PromptDefinition:
     name: str
     description: str
+    required_roles: list[str]
+    template: str
 
 
 @dataclass(slots=True)
 class ResourceDefinition:
     name: str
     description: str
+    required_roles: list[str]
+    loader: Callable[..., Awaitable[Any]]
 
 
 @dataclass(slots=True)

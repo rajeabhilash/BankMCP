@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, status
 
-from mcp_framework.plugins.base import MCPPlugin, PluginContext, ToolDefinition
+from mcp_framework.plugins.base import MCPPlugin, PluginContext, PromptDefinition, ResourceDefinition, ToolDefinition
 from mcp_framework.security.dependencies import require_agent_binding, require_roles
 
 from ..schemas.accounts import AccountBalanceResponse, AccountDetailsResponse
@@ -39,6 +39,21 @@ class AccountsPlugin(MCPPlugin):
             required_roles=["account.read", "admin"],
             handler=self._service.fetch_account_balance,
         )
+        context.prompts["forecast_liquidity_prompt"] = PromptDefinition(
+            name="forecast_liquidity_prompt",
+            description="Prompt template for account detail and balance retrieval.",
+            required_roles=["account.read", "admin"],
+            template=(
+                "Retrieve the canonical account record and current balance, then prepare a forecast-ready response "
+                "with currency, branch metadata, and available versus ledger balance."
+            ),
+        )
+        context.resources["forecast_accounts_catalog"] = ResourceDefinition(
+            name="forecast_accounts_catalog",
+            description="Mock account and balance catalog for forecast workflows.",
+            required_roles=["account.read", "admin"],
+            loader=self.forecast_accounts_catalog,
+        )
 
     def router(self) -> APIRouter:
         return self._router
@@ -50,3 +65,13 @@ class AccountsPlugin(MCPPlugin):
     async def fetch_account_balance(self, account_id: str):
         balance = await self._service.fetch_account_balance(account_id)
         return AccountBalanceResponse(balance=balance)
+
+    async def forecast_accounts_catalog(self, include: str | None = None):
+        account_ids = include.split(",") if include else ["acct-001", "acct-002"]
+        accounts: list[dict] = []
+        balances: list[dict] = []
+        for account_id in account_ids:
+            normalized = account_id.strip()
+            accounts.append(await self._service.get_account_details(normalized))
+            balances.append(await self._service.fetch_account_balance(normalized))
+        return {"accounts": accounts, "balances": balances}

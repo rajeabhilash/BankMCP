@@ -4,6 +4,8 @@ from typing import Literal
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from ..infrastructure.auth.key_vault import merge_key_vault_secrets
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
@@ -26,8 +28,14 @@ class Settings(BaseSettings):
 
     azure_key_vault_url: str | None = Field(default=None, alias="AZURE_KEY_VAULT_URL")
     otel_exporter_otlp_endpoint: str | None = Field(default=None, alias="OTEL_EXPORTER_OTLP_ENDPOINT")
+    otel_service_name: str = Field(default="mcp-platform", alias="OTEL_SERVICE_NAME")
+    otel_traces_sampler: float = Field(default=1.0, alias="OTEL_TRACES_SAMPLER")
 
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    base_settings = Settings()
+    key_vault_values = merge_key_vault_secrets(base_settings.azure_key_vault_url)
+    if not key_vault_values:
+        return base_settings
+    return Settings(**key_vault_values)

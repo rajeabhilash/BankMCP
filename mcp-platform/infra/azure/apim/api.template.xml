@@ -1,0 +1,10 @@
+<api name="mcp-platform-api" xmlns="http://schemas.microsoft.com/azure/apim/2019/12/01">
+  <properties>
+    <displayName>MCP Platform API</displayName>
+    <path>mcp</path>
+    <protocols>
+      <protocol>https</protocol>
+    </protocols>
+    <subscriptionRequired>false</subscriptionRequired>
+  </properties>
+</api>

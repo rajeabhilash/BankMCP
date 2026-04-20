@@ -27,6 +27,13 @@ Enterprise-grade mono-repo for a modular control plane built with FastAPI, Clean
 docker compose up --build
 ```
 
+## Local Validation
+
+```bash
+pip install -r requirements-dev.txt
+python run_tests.py
+```
+
 ## Security
 
 - Bearer JWT with issuer/audience validation
