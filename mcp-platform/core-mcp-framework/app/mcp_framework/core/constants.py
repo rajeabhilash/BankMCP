@@ -1,0 +1,4 @@
+CORRELATION_ID_HEADER = "X-Correlation-ID"
+AGENT_ID_HEADER = "X-Agent-ID"
+USER_ID_CLAIM = "sub"
+ROLES_CLAIM = "roles"

@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "core-mcp-framework"
+version = "0.1.0"
+description = "Reusable MCP framework with FastAPI, security, observability, and plugin tooling."
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.116.0",
+  "uvicorn[standard]>=0.35.0",
+  "gunicorn>=23.0.0",
+  "pydantic>=2.11.0",
+  "pydantic-settings>=2.10.0",
+  "python-jose[cryptography]>=3.5.0",
+  "prometheus-fastapi-instrumentator>=7.1.0",
+  "redis>=6.4.0",
+  "structlog>=25.4.0",
+  "opentelemetry-api>=1.36.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["app"]

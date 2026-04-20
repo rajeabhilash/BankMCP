@@ -1,0 +1,56 @@
+version: "3.9"
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  self-service-mcp:
+    build:
+      context: .
+      dockerfile: self-service-mcp/Dockerfile
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-dev}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-mcp-platform}
+      JWT_ISSUER: ${JWT_ISSUER:-https://issuer.example.com}
+      DEFAULT_CACHE_TTL_SECONDS: ${DEFAULT_CACHE_TTL_SECONDS:-300}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      USE_REDIS_CACHE: ${USE_REDIS_CACHE:-false}
+      MCP_SERVER_NAME: self-service-mcp
+      MCP_AGENT_ID: ${SELF_SERVICE_AGENT_ID:-self-service-agent}
+    ports:
+      - "8001:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  forecast-mcp:
+    build:
+      context: .
+      dockerfile: forecast-mcp/Dockerfile
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-dev}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-mcp-platform}
+      JWT_ISSUER: ${JWT_ISSUER:-https://issuer.example.com}
+      DEFAULT_CACHE_TTL_SECONDS: ${DEFAULT_CACHE_TTL_SECONDS:-300}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      USE_REDIS_CACHE: ${USE_REDIS_CACHE:-false}
+      MCP_SERVER_NAME: forecast-mcp
+      MCP_AGENT_ID: ${FORECAST_AGENT_ID:-forecast-agent}
+    ports:
+      - "8002:8000"
+    depends_on:
+      redis:
+        condition: service_healthy

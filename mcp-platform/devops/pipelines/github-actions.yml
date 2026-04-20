@@ -1,0 +1,26 @@
+name: mcp-platform
+
+on:
+  push:
+    branches: [ "main", "develop" ]
+  pull_request:
+    branches: [ "main", "develop" ]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip
+      - run: |
+          pip install ruff pytest bandit pip-audit
+          pip install ./mcp-platform/core-mcp-framework
+          pip install ./mcp-platform/self-service-mcp
+          pip install ./mcp-platform/forecast-mcp
+      - run: ruff check mcp-platform
+      - run: pytest
+      - run: bandit -r mcp-platform
+      - run: pip-audit

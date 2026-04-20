@@ -1,0 +1,35 @@
+<policies>
+  <inbound>
+    <base />
+    <validate-jwt header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Unauthorized">
+      <openid-config url="https://issuer.example.com/.well-known/openid-configuration" />
+      <audiences>
+        <audience>mcp-platform</audience>
+      </audiences>
+    </validate-jwt>
+    <rate-limit-by-key calls="100" renewal-period="60" counter-key="@(context.Request.Headers.GetValueOrDefault(&quot;Authorization&quot;,&quot;anonymous&quot;))" />
+    <choose>
+      <when condition="@(context.Request.Headers.GetValueOrDefault(&quot;X-Agent-ID&quot;,&quot;&quot;) == &quot;self-service-agent&quot;)">
+        <set-backend-service base-url="https://self-service-mcp.${CONTAINER_APPS_ENV_DNS_SUFFIX}" />
+      </when>
+      <when condition="@(context.Request.Headers.GetValueOrDefault(&quot;X-Agent-ID&quot;,&quot;&quot;) == &quot;forecast-agent&quot;)">
+        <set-backend-service base-url="https://forecast-mcp.${CONTAINER_APPS_ENV_DNS_SUFFIX}" />
+      </when>
+      <otherwise>
+        <return-response>
+          <set-status code="403" reason="Forbidden" />
+          <set-body>{ "detail": "Unknown Agent ID." }</set-body>
+        </return-response>
+      </otherwise>
+    </choose>
+  </inbound>
+  <backend>
+    <base />
+  </backend>
+  <outbound>
+    <base />
+  </outbound>
+  <on-error>
+    <base />
+  </on-error>
+</policies>

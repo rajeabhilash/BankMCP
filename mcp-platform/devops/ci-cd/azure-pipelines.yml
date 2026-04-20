@@ -1,0 +1,92 @@
+trigger:
+  branches:
+    include:
+      - main
+      - develop
+
+pr:
+  branches:
+    include:
+      - main
+      - develop
+
+variables:
+  pythonVersion: '3.11'
+  acrName: '$(ACR_NAME)'
+  imageTag: '$(Build.SourceVersion)'
+
+stages:
+  - stage: BuildAndTest
+    jobs:
+      - job: Validate
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: '$(pythonVersion)'
+          - script: python -m pip install --upgrade pip
+            displayName: Upgrade pip
+          - script: |
+              pip install ruff mypy pytest bandit pip-audit
+              pip install ./mcp-platform/core-mcp-framework
+              pip install ./mcp-platform/self-service-mcp
+              pip install ./mcp-platform/forecast-mcp
+            displayName: Install dependencies
+          - script: ruff check mcp-platform
+            displayName: Lint
+          - script: mypy mcp-platform
+            displayName: Type check
+          - script: pytest
+            displayName: Test
+          - script: bandit -r mcp-platform
+            displayName: Security scan
+          - script: pip-audit
+            displayName: Dependency scan
+
+  - stage: BuildAndPush
+    dependsOn: BuildAndTest
+    jobs:
+      - job: Containerize
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - task: DockerInstaller@0
+            inputs:
+              dockerVersion: '25.0.3'
+          - script: |
+              docker build -f mcp-platform/self-service-mcp/Dockerfile -t $(acrName).azurecr.io/self-service-mcp:$(imageTag) mcp-platform
+              docker build -f mcp-platform/forecast-mcp/Dockerfile -t $(acrName).azurecr.io/forecast-mcp:$(imageTag) mcp-platform
+            displayName: Build containers
+          - script: |
+              az acr login --name $(acrName)
+              docker push $(acrName).azurecr.io/self-service-mcp:$(imageTag)
+              docker push $(acrName).azurecr.io/forecast-mcp:$(imageTag)
+            displayName: Push containers
+
+  - stage: Deploy
+    dependsOn: BuildAndPush
+    jobs:
+      - deployment: DeployToAzure
+        environment: prod
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: AzureCLI@2
+                  inputs:
+                    azureSubscription: '$(AZURE_SERVICE_CONNECTION)'
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      az deployment group create \
+                        --resource-group $(RESOURCE_GROUP) \
+                        --template-file mcp-platform/infra/azure/bicep/main.bicep \
+                        --parameters environmentName=$(CONTAINER_APPS_ENVIRONMENT) \
+                                     logAnalyticsWorkspaceName=$(LOG_ANALYTICS_WORKSPACE) \
+                                     containerRegistryName=$(ACR_NAME) \
+                                     keyVaultName=$(KEY_VAULT_NAME) \
+                                     apimName=$(APIM_NAME) \
+                                     selfServiceImage=$(acrName).azurecr.io/self-service-mcp:$(imageTag) \
+                                     forecastImage=$(acrName).azurecr.io/forecast-mcp:$(imageTag)
+                  displayName: Deploy infrastructure and applications
